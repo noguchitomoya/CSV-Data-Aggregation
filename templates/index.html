@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="panel panel--grid">
+  <div class="panel__col">
+    <h2>スプレッドシート & CSV</h2>
+    <p class="lead">集計したいスプレッドシート ID と LMS から出力した CSV を指定してください。</p>
+
+    <form action="{{ url_for('process_csv') }}" method="post" enctype="multipart/form-data" class="form form--stack">
+      <label class="form__label">最近のスプレッドシート</label>
+      <select name="spreadsheet_id">
+        <option value="">一覧から選択（任意）</option>
+        {% for sheet in spreadsheet_options %}
+          <option value="{{ sheet.id }}">{{ sheet.name }}（{{ sheet.modifiedTime.split('T')[0] }} 更新）</option>
+        {% endfor %}
+      </select>
+      <small>※ 上に表示されない場合は ID を直接貼り付けてください。</small>
+
+      <label class="form__label">Spreadsheet ID を直接入力</label>
+      <input type="text" name="spreadsheet_id_manual" placeholder="1A2B3C..." />
+
+      <label class="form__label">CSV（名前 / 日付 / 科目 / スコア）</label>
+      <input type="file" name="csv_file" accept=".csv,text/csv" required />
+
+      <label class="form__label">PDF / 画像の保存フォルダ</label>
+      <div class="folder-input">
+        <input type="text" name="output_folder" id="output-folder" value="{{ default_folder }}" required />
+        {% if is_macos %}
+          <button type="button" class="ghost" id="pick-folder">Finder で選択</button>
+        {% endif %}
+      </div>
+      <small>指定フォルダが存在しない場合は自動で作成します。</small>
+
+      <button type="submit" class="primary submit-btn">スプレッドシート更新 & PDF / PNG 出力</button>
+    </form>
+  </div>
+
+  <div class="panel__col panel__col--list">
+    <h3>処理フロー</h3>
+    <ol class="timeline">
+      <li>CSV を検証し、生徒ごとにテスト履歴をグルーピング</li>
+      <li>Google Sheets で生徒名シートを作成し、科目ごとの点数と集計値を記入</li>
+      <li>各シートを PDF にエクスポートして Finder のフォルダへ保存</li>
+      <li>同じ内容を PNG 画像として描画し、資料共有用に保存</li>
+    </ol>
+
+    {% if spreadsheet_options %}
+      <div class="sheet-table">
+        <h3>スプレッドシート候補</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>名前</th>
+              <th>ID</th>
+              <th>最終更新</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for sheet in spreadsheet_options %}
+              <tr>
+                <td>{{ sheet.name }}</td>
+                <td class="mono">{{ sheet.id }}</td>
+                <td>{{ sheet.modifiedTime.split('T')[0] }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="note">最近アクセスしたスプレッドシートが表示されます。認証が完了すると自動で取得します。</p>
+    {% endif %}
+  </div>
+</section>
+
+{% if is_macos %}
+  <script>
+    const pickBtn = document.getElementById("pick-folder");
+    if (pickBtn) {
+      pickBtn.addEventListener("click", async () => {
+        pickBtn.disabled = true;
+        pickBtn.textContent = "選択中...";
+        try {
+          const response = await fetch("{{ url_for('pick_folder') }}", { method: "POST" });
+          const data = await response.json();
+          if (data.path) {
+            document.getElementById("output-folder").value = data.path;
+          } else {
+            alert(data.error || "フォルダを取得できませんでした。");
+          }
+        } catch (err) {
+          alert("フォルダ選択に失敗しました: " + err);
+        } finally {
+          pickBtn.disabled = false;
+          pickBtn.textContent = "Finder で選択";
+        }
+      });
+    }
+  </script>
+{% endif %}
+{% endblock %}

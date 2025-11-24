@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Local credentials
+credentials/
+
+# Streamlit / Flask artifacts
+.streamlit/
+.env

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="panel">
+  <h2>処理結果</h2>
+  <p>対象スプレッドシート ID: <span class="mono">{{ spreadsheet_id }}</span></p>
+  <p>出力フォルダ: <span class="mono">{{ output_folder }}</span></p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>生徒名</th>
+        <th>PDF ファイル</th>
+        <th>PNG イメージ</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in results %}
+        <tr>
+          <td>{{ row.name }}</td>
+          <td class="mono">{{ row.pdf }}</td>
+          <td class="mono">{{ row.image }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="form__actions">
+    <a href="/" class="secondary">別の CSV を処理する</a>
+  </div>
+</section>
+{% endblock %}
